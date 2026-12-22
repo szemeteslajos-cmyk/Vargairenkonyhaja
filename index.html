@@ -1731,7 +1731,7 @@ $('createRoom').onclick=()=>{
  closeRoom();roomCodeValue=code;roomMaxPlayers=limit;isRoomHost=true;
  roomStatus('Szoba létrehozása…');
  try{
-  roomPeer=new window.Peer(code,{host:location.hostname,port:location.port?Number(location.port):(location.protocol==='https:'?443:80),path:'/peerjs',secure:location.protocol==='https:',debug:1});
+  roomPeer=new window.Peer(code,{host:location.hostname,port:location.port?Number(location.port):(location.protocol==='https:'?443:80),path:'/peerjs/myapp',secure:location.protocol==='https:',debug:1});
   roomPeer.on('open',id=>{roomCodeValue=id;roomStatus('SZOBÁD ELINDULT! Kód: '+id+' · maximum '+roomMaxPlayers+' játékos. Add át a kódot a barátodnak.');refreshRoomPlayers();});
   roomPeer.on('connection',conn=>attachRoomConnection(conn,true));
   roomPeer.on('error',err=>roomStatus(roomErrorText(err,'Nem sikerült létrehozni a szobát')));
@@ -1743,7 +1743,7 @@ $('joinRoom').onclick=()=>{
  if(!window.Peer){roomStatus('A hálózati modul nem töltődött be. Ellenőrizd az internetkapcsolatot.');return;}
  closeRoom();roomCodeValue=code;isRoomHost=false;roomStatus('Csatlakozás a(z) '+code+' szobához…');
  try{
-  roomPeer=new window.Peer(undefined,{host:location.hostname,port:location.port?Number(location.port):(location.protocol==='https:'?443:80),path:'/peerjs',secure:location.protocol==='https:',debug:1});
+  roomPeer=new window.Peer(undefined,{host:location.hostname,port:location.port?Number(location.port):(location.protocol==='https:'?443:80),path:'/peerjs/myapp',secure:location.protocol==='https:',debug:1});
   roomPeer.on('open',()=>{const conn=roomPeer.connect(code,{reliable:true});attachRoomConnection(conn,false);});
   roomPeer.on('error',err=>roomStatus(roomErrorText(err,'Csatlakozási hiba')));
  }catch(err){roomStatus('Nem sikerült csatlakozni: '+err.message);}

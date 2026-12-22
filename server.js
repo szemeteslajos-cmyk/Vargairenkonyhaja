@@ -1,15 +1,21 @@
 const express = require('express');
 const http = require('http');
-const { PeerServer } = require('peer');
+const { ExpressPeerServer } = require('peer');
 
 const app = express();
 const server = http.createServer(app);
 
-// PeerJS signaling server shares the same host and port as the game.
-PeerServer({ server, path: '/peerjs', proxied: true });
+// Render HTTPS reverse proxy mögött futó PeerJS jelzőszerver.
+// A kliens teljes útvonala: /peerjs/myapp
+const peerServer = ExpressPeerServer(server, {
+  path: '/myapp',
+  proxied: true,
+  debug: true
+});
+app.use('/peerjs', peerServer);
 
 app.use(express.static(__dirname));
-app.get('/health', (_req, res) => res.json({ ok: true }));
+app.get('/health', (_req, res) => res.json({ ok: true, service: 'Dark Forest multiplayer' }));
 
 const port = Number(process.env.PORT || 3000);
 server.listen(port, '0.0.0.0', () => {

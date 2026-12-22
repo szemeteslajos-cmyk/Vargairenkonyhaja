@@ -162,6 +162,7 @@ window.addEventListener('unhandledrejection', function(event) {
   <div id="onlineStatus">Írd be a szobakódot. A szobát létrehozó játékos választja ki a maximális létszámot.</div>
   <div style="font-size:11px;letter-spacing:1px;color:#cbd8c9;text-align:left">CSATLAKOZOTT JÁTÉKOSOK</div>
   <ul id="onlinePlayers"><li>Még nincs aktív szoba.</li></ul>
+  <button id="onlineStart" type="button" style="display:none">JÁTÉK INDÍTÁSA</button>
   <button id="closeOnline" type="button">VISSZA</button>
  </div>
 </div>
@@ -1713,6 +1714,7 @@ function attachRoomConnection(conn, hostSide){
  conn.on('error',err=>roomStatus('Kapcsolati hiba: '+(err?.message||'ismeretlen hiba')));
 }
 function closeRoom(){
+ $('onlineStart').style.display='none';
  try{roomHostConn?.close();}catch(e){}
  for(const conn of roomConnections.values())try{conn.close()}catch(e){}
  roomConnections.clear();roomHostConn=null;
@@ -1723,6 +1725,11 @@ function closeRoom(){
 }
 $('onlineOpen').onclick=()=>{$('onlinePanel').style.display='flex';};
 $('closeOnline').onclick=()=>{$('onlinePanel').style.display='none';};
+$('onlineStart').onclick=()=>{
+ if(!isRoomHost||!roomPeer){roomStatus('A játékot csak a szobát létrehozó host indíthatja el.');return;}
+ $('onlinePanel').style.display='none';
+ start();
+};
 $('createRoom').onclick=()=>{
  const code=cleanRoomCode($('roomCode').value);
  const limit=Number($('roomLimit').value);
@@ -1732,7 +1739,7 @@ $('createRoom').onclick=()=>{
  roomStatus('Szoba létrehozása…');
  try{
   roomPeer=new window.Peer(code,{host:location.hostname,port:location.port?Number(location.port):(location.protocol==='https:'?443:80),path:'/peerjs/myapp',secure:location.protocol==='https:',debug:1});
-  roomPeer.on('open',id=>{roomCodeValue=id;roomStatus('SZOBÁD ELINDULT! Kód: '+id+' · maximum '+roomMaxPlayers+' játékos. Add át a kódot a barátodnak.');refreshRoomPlayers();});
+  roomPeer.on('open',id=>{roomCodeValue=id;roomStatus('SZOBÁD ELINDULT! Kód: '+id+' · maximum '+roomMaxPlayers+' játékos. Add át a kódot a barátodnak.');$('onlineStart').style.display='block';$('onlineStart').disabled=false;refreshRoomPlayers();});
   roomPeer.on('connection',conn=>attachRoomConnection(conn,true));
   roomPeer.on('error',err=>roomStatus(roomErrorText(err,'Nem sikerült létrehozni a szobát')));
  }catch(err){roomStatus('Nem sikerült elindítani a hálózatot: '+err.message);}

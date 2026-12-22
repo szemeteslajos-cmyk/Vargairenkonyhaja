@@ -1,0 +1,26 @@
+DARK FOREST – BÖNGÉSZŐS MULTIPLAYER
+
+A játék böngészőben fut. A többjátékos módhoz a csomagban levő Node.js szervernek
+online kell futnia, mert ez biztosítja a PeerJS/WebRTC jelzéscserét.
+
+GYORS TELEPÍTÉS RENDERRE:
+1. Töltsd fel a csomag tartalmát egy saját GitHub repositoryba.
+2. Render.com oldalon válaszd: New -> Blueprint.
+3. Csatlakoztasd a repositoryt, amelyben a render.yaml található.
+4. Indítsd el a telepítést.
+5. A Render által adott HTTPS webcímet nyisd meg, és ugyanazt a címet küldd el
+   a barátodnak. Mindketten böngészőben játszotok.
+6. A játékban a host megadja a szobakódot és a maximális játékosszámot.
+
+HELYI PRÓBA:
+- Node.js telepítése után terminál ebben a mappában:
+  npm install
+  npm start
+- Böngésző: http://localhost:3000
+
+FONTOS:
+- A Render ingyenes szolgáltatása inaktivitás után alvó állapotba kerülhet,
+  ezért az első betöltés lassabb lehet.
+- A multiplayer teszteléséhez a webcímet kell megosztani, nem a helyi HTML-fájlt.
+- Ez a csomag telepítésre előkészített; nem publikálja automatikusan a szervert.
+  A Render/GitHub fiókhoz való hozzáférés és a telepítés jóváhagyása a felhasználónál marad.

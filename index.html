@@ -139,7 +139,7 @@ body:has(#hud[style*="block"]) #nationalCard{display:none}
 <button id="voiceButton" type="button" style="position:fixed;top:66px;left:18px;z-index:9;display:none;width:auto;padding:10px 13px;margin:0;background:#19251f;color:#e8e9df;border:1px solid #66766a;font-weight:bold;letter-spacing:1px;cursor:pointer">BESZÉLGETÉS INDÍTÁSA</button><div id="micIndicator" style="position:fixed;top:18px;left:18px;z-index:8;display:none;align-items:center;gap:8px;padding:8px 11px;background:#07100de8;border:1px solid #536456;border-radius:22px;color:#cbd5ca;font:12px Arial;letter-spacing:1px;pointer-events:none"><span id="micLamp" style="width:11px;height:11px;border-radius:50%;background:#59635b;box-shadow:0 0 5px #59635b"></span><span id="micLabel">MIKROFON KI</span></div><div id="blood"></div><div id="toast"></div><div id="voiceStatus" style="position:fixed;left:50%;bottom:8%;transform:translateX(-50%);padding:10px 16px;background:#07100ddd;border:1px solid #879887;color:#e8e9df;letter-spacing:1px;font-size:13px;display:none;pointer-events:none;text-align:center;z-index:4"></div>
 <div id="chatPanel"><div id="chatLog">Írj a vadásznak. Irénhez írd az üzenet elejére: (i)</div><input id="chatInput" type="text" maxlength="240" placeholder="Üzenet a szörnynek… vagy (i) Irénnek"><div id="chatHint">ENTER – küldés · (i) – Varga Irén / Mahiana Roszallo · ESC – bezárás · B – megnyitás</div></div>
 <div id="weaponSlots"><button data-slot="1"><b>1</b><span>PISZTOLY</span></button><button data-slot="2" title="Csak csalással oldható fel"><b>2</b><span>MINIGUN 🔒</span></button><button data-slot="3"><b>3</b><span>BALTA</span></button></div>
-<div class="overlay" id="menu"><div class="box"><h1>VARGA IRÉN KONYHÁJA</h1><div class="sub">THE HUNTER · FIRST PERSON SURVIVAL HORROR</div>
+<div class="overlay" id="menu"><div class="box"><h1>VARGA IRÉN KONYHÁJA</h1><div class="sub">THE HUNTER · FIRST PERSON SURVIVAL HORROR</div><div style="margin:7px 0 12px;color:#c5d6a5;font-size:13px;font-weight:bold;letter-spacing:2px;text-shadow:0 0 8px #8da86a">v.5</div>
 <button id="start">JÁTÉK INDÍTÁSA</button><button id="mutyizasOpen">MUTYIZÁS</button><button id="controls">IRÁNYÍTÁS</button>
 <div class="music-settings" style="margin:14px auto;padding:12px;border:1px solid #53634a;border-radius:10px;background:#0b130e;text-align:left;max-width:440px">
  <div style="font-size:12px;letter-spacing:2px;color:#dce6da;margin-bottom:8px">FŐMENÜ ZENE · MAHIANA ROSZALLO – KISAPÁM</div>
@@ -818,17 +818,12 @@ function renderMutyizas(){
 }
 $('mutyizasOpen').onclick=()=>{renderMutyizas();$('mutyizasPanel').style.display='flex';};
 $('mutyizasClose').onclick=()=>{$('mutyizasPanel').style.display='none';};
-let menuMusicTimer=null;
 function startMenuMusicEarly(){
  if(!mainMenuMusic||gameState!=='menu')return;
- if(menuMusicTimer!==null)return;
- // A böngésző hang-engedélyezése után két másodperccel induljon.
- menuMusicTimer=setTimeout(()=>{
-  menuMusicTimer=null;
-  if(!mainMenuMusic||gameState!=='menu')return;
-  mainMenuMusic.volume=gameMusicVolume?Number(gameMusicVolume.value)/100:0.5;
-  if(mainMenuMusic.paused)mainMenuMusic.play().catch(()=>{});
- },2000);
+ mainMenuMusic.volume=gameMusicVolume?Number(gameMusicVolume.value)/100:0.5;
+ // Azonnali indítási kísérlet, késleltetés nélkül. Ha a böngésző blokkolja,
+ // az első felhasználói művelet újrapróbálja.
+ if(mainMenuMusic.paused)mainMenuMusic.play().catch(()=>{});
 }
 document.addEventListener('pointerdown',e=>{
  if(e.target.closest('#start'))return;
@@ -1808,6 +1803,19 @@ function showSquirrelReveal(){
  playSquirrelJingle();
 }
 function hideSquirrelReveal(){squirrelRevealStart=null;if(squirrelEndingSong){squirrelEndingSong.pause();squirrelEndingSong.currentTime=0;}camera.fov=72;camera.updateProjectionMatrix();if(squirrelRevealImage){squirrelRevealImage.style.display='none';squirrelRevealImage.style.transform='translate(-50%,-50%) scale(0.72)';squirrelRevealImage.style.filter='drop-shadow(0 5px 12px #0009)';}}
+// A GIF végtelenített ciklusát a zene tényleges végén azonnal elrejtjük.
+// Ez az esemény a játék képkocka-frissítésétől függetlenül lefut.
+squirrelEndingSong.addEventListener('ended',()=>{
+ if(squirrelRevealStart===null||endingDone)return;
+ hideSquirrelReveal();
+ endingDone=true;bossPhase='done';gameState='menu';
+ $('endingDialogue').style.display='none';
+ $('hud').style.display='none';$('voiceButton').style.display='none';
+ $('bossHud').style.display='none';document.exitPointerLock?.();
+ scene.background=new THREE.Color(0x182632);scene.fog=new THREE.FogExp2(0x182632,.017);
+ show('menu');$('objective').textContent='';
+ startMenuMusicEarly();
+});
 
 function updateEnding(dt){
  if(bossPhase!=='cinematic')return;
@@ -1863,9 +1871,10 @@ function updateEnding(dt){
    squirrelRevealImage.style.transform=`translate(-50%,-50%) scale(${cameraScale})`;
   }
  }
- // A mókus tánca és a zenéje együtt, 27 másodpercig tart.
- if(squirrelRevealStart!==null&&endingElapsed-squirrelRevealStart>27&&!endingDone){
-  if(squirrelEndingSong){squirrelEndingSong.pause();squirrelEndingSong.currentTime=0;}
+ // A mókus tánca pontosan akkor érjen véget, amikor a hozzá tartozó zene leáll.
+ // A 27 másodperces fix idő helyett a lejátszó tényleges ended állapotát figyeljük.
+ if(squirrelRevealStart!==null&&squirrelEndingSong&&squirrelEndingSong.ended&&!endingDone){
+  hideSquirrelReveal();
   endingDone=true;bossPhase='done';gameState='menu';
   $('endingDialogue').style.display='none';
   $('hud').style.display='none';$('voiceButton').style.display='none';

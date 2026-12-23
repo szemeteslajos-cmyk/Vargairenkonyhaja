@@ -1034,8 +1034,9 @@ renderer.domElement.addEventListener('mousedown',e=>{
  if(e.button!==0||gameState!=='play')return;
  // Kattintáskor kérjük újra az egér rögzítését, így a kamera a képernyő szélén túl is 360°-ban forgatható.
  if(!cursorMode&&document.pointerLockElement!==renderer.domElement)requestLookLock();
- // A térkép kattintása kurzor módban és középre célzással is működik.
- if(checkEasterMapAim()){
+ // A Bűnvadászos ending kizárólag M-mel bekapcsolt kurzormódban,
+ // a kurzorral kijelölt térképre kattintva indulhat el. Lövés közben soha.
+ if(cursorMode && checkEasterMapAim()){
   e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
   startBunvadaszEnding();return;
  }

@@ -818,17 +818,12 @@ function renderMutyizas(){
 }
 $('mutyizasOpen').onclick=()=>{renderMutyizas();$('mutyizasPanel').style.display='flex';};
 $('mutyizasClose').onclick=()=>{$('mutyizasPanel').style.display='none';};
-let menuMusicTimer=null;
 function startMenuMusicEarly(){
  if(!mainMenuMusic||gameState!=='menu')return;
- if(menuMusicTimer!==null)return;
- // A böngésző hang-engedélyezése után két másodperccel induljon.
- menuMusicTimer=setTimeout(()=>{
-  menuMusicTimer=null;
-  if(!mainMenuMusic||gameState!=='menu')return;
-  mainMenuMusic.volume=gameMusicVolume?Number(gameMusicVolume.value)/100:0.5;
-  if(mainMenuMusic.paused)mainMenuMusic.play().catch(()=>{});
- },2000);
+ mainMenuMusic.volume=gameMusicVolume?Number(gameMusicVolume.value)/100:0.5;
+ // Azonnali indítási kísérlet, késleltetés nélkül. Ha a böngésző blokkolja,
+ // az első felhasználói művelet újrapróbálja.
+ if(mainMenuMusic.paused)mainMenuMusic.play().catch(()=>{});
 }
 document.addEventListener('pointerdown',e=>{
  if(e.target.closest('#start'))return;
@@ -1808,6 +1803,19 @@ function showSquirrelReveal(){
  playSquirrelJingle();
 }
 function hideSquirrelReveal(){squirrelRevealStart=null;if(squirrelEndingSong){squirrelEndingSong.pause();squirrelEndingSong.currentTime=0;}camera.fov=72;camera.updateProjectionMatrix();if(squirrelRevealImage){squirrelRevealImage.style.display='none';squirrelRevealImage.style.transform='translate(-50%,-50%) scale(0.72)';squirrelRevealImage.style.filter='drop-shadow(0 5px 12px #0009)';}}
+// A GIF végtelenített ciklusát a zene tényleges végén azonnal elrejtjük.
+// Ez az esemény a játék képkocka-frissítésétől függetlenül lefut.
+squirrelEndingSong.addEventListener('ended',()=>{
+ if(squirrelRevealStart===null||endingDone)return;
+ hideSquirrelReveal();
+ endingDone=true;bossPhase='done';gameState='menu';
+ $('endingDialogue').style.display='none';
+ $('hud').style.display='none';$('voiceButton').style.display='none';
+ $('bossHud').style.display='none';document.exitPointerLock?.();
+ scene.background=new THREE.Color(0x182632);scene.fog=new THREE.FogExp2(0x182632,.017);
+ show('menu');$('objective').textContent='';
+ startMenuMusicEarly();
+});
 
 function updateEnding(dt){
  if(bossPhase!=='cinematic')return;
@@ -1863,9 +1871,10 @@ function updateEnding(dt){
    squirrelRevealImage.style.transform=`translate(-50%,-50%) scale(${cameraScale})`;
   }
  }
- // A mókus tánca és a zenéje együtt, 27 másodpercig tart.
- if(squirrelRevealStart!==null&&endingElapsed-squirrelRevealStart>27&&!endingDone){
-  if(squirrelEndingSong){squirrelEndingSong.pause();squirrelEndingSong.currentTime=0;}
+ // A mókus tánca pontosan akkor érjen véget, amikor a hozzá tartozó zene leáll.
+ // A 27 másodperces fix idő helyett a lejátszó tényleges ended állapotát figyeljük.
+ if(squirrelRevealStart!==null&&squirrelEndingSong&&squirrelEndingSong.ended&&!endingDone){
+  hideSquirrelReveal();
   endingDone=true;bossPhase='done';gameState='menu';
   $('endingDialogue').style.display='none';
   $('hud').style.display='none';$('voiceButton').style.display='none';

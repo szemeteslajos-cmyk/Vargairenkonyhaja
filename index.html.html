@@ -1945,13 +1945,24 @@ function bvLabel(text){const c=document.createElement('canvas');c.width=512;c.he
 function bvGuard(name,index){
  const g=new THREE.Group(),uniform=bvMat(index===0?0x243b50:index===1?0x303b45:0x1e3442),skin=bvMat(0xc99575),hair=bvMat(index===1?0x29221e:0x3b3028),boots=bvMat(0x111719);
  const part=(geo,m,x,y,z,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;g.add(o);return o;};
- part(new THREE.CapsuleGeometry(.43,.88,5,10),uniform,0,1.35,0,1.05,1, .72);
+ part(new THREE.CapsuleGeometry(.43,.88,5,10),uniform,0,1.35,0,1.05,1,.72);
  part(new THREE.SphereGeometry(.32,18,14),skin,0,2.25,-.02,.92,1.05,.86);
  part(new THREE.SphereGeometry(.34,16,10),hair,0,2.48,.02,1.02,.52,.9);
  for(const x of [-.12,.12])part(new THREE.SphereGeometry(.035,8,6),boots,x,2.28,-.29);
  const legs=[],arms=[];
- for(const x of [-.22,.22]){const leg=part(new THREE.CapsuleGeometry(.14,.72,4,8),uniform,x,.48,0);leg.rotation.z=x*.12;legs.push(leg);part(new THREE.BoxGeometry(.29,.16,.43),boots,x,.12,-.06);}
- for(const side of [-1,1]){const arm=part(new THREE.CapsuleGeometry(.13,.72,4,8),uniform,side*.52,1.48,-.01);arm.rotation.z=side*.16;arms.push(arm);}
+ // Pivot at each hip: the boot now follows the leg through a proper forward/back stride.
+ for(const x of [-.22,.22]){
+  const hip=new THREE.Group();hip.position.set(x,.86,0);g.add(hip);
+  const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.72,4,8),uniform);leg.position.set(0,-.37,0);leg.castShadow=true;hip.add(leg);
+  const shoe=new THREE.Mesh(new THREE.BoxGeometry(.29,.16,.48),boots);shoe.position.set(0,-.77,-.12);shoe.castShadow=true;hip.add(shoe);
+  legs.push(hip);
+ }
+ for(const side of [-1,1]){
+  const shoulder=new THREE.Group();shoulder.position.set(side*.49,1.82,-.01);g.add(shoulder);
+  const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.72,5,9),uniform);arm.position.set(side*.035,-.36,0);arm.rotation.z=side*.12;arm.castShadow=true;shoulder.add(arm);
+  const hand=new THREE.Mesh(new THREE.SphereGeometry(.14,10,8),skin);hand.position.set(side*.045,-.76,-.015);shoulder.add(hand);
+  arms.push(shoulder);
+ }
  const label=bvLabel(name);g.add(label);g.userData.walkingParts=legs;g.userData.armParts=arms;return g;
 }
 function bvHideWorld(){
@@ -1975,7 +1986,7 @@ function bvBuildCapture(){
  const or=makeOrban();scene.remove(or);or.position.set(2.6,0,-3);or.rotation.y=Math.PI;bvStage.add(or);
  const captives=[ir,hu.group,or];
  const names=['TOROCZKAI LÁSZLÓ','NOVÁK ELŐD','BARTAL ANDRÁS'];
- const guards=names.map((n,i)=>{const g=bvGuard(n,i);g.position.set([-4.4,0,4.4][i],0,5.8);g.rotation.y=Math.PI;const label=g.children.find(o=>o.isMesh&&o.geometry?.type==='PlaneGeometry');if(label)label.rotation.y=Math.PI;bvStage.add(g);return g;});
+ const guards=names.map((n,i)=>{const g=bvGuard(n,i);g.position.set([-4.4,0,4.4][i],0,5.8);g.rotation.y=0;const label=g.children.find(o=>o.isMesh&&o.geometry?.type==='PlaneGeometry');if(label)label.rotation.y=0;bvStage.add(g);return g;});
  return {captives,guards,cx,cz};
 }
 function bvBuildPrison(){
@@ -2017,7 +2028,7 @@ async function startBunvadaszEnding(){
    if(easterSong.paused){easterSong.currentTime=0;const musicStart=easterSong.play();if(musicStart&&musicStart.catch)musicStart.catch(err=>console.warn('A jelenet zenéje nem indult el:',err));}
   }catch(e){console.warn('A jelenet zenéje nem indult el:',e);}
   bvCaption('A BŰNVADÁSZOK MEGÉRKEZNEK…',2400);
-  await bvTween(2600,p=>{guards.forEach((g,i)=>{const target=[-3.8,0,3.8][i];g.position.x=THREE.MathUtils.lerp([-4.4,0,4.4][i],target,p);g.position.z=THREE.MathUtils.lerp(5.8,2.8,p);g.rotation.y=Math.PI+Math.sin(p*Math.PI*5)*.05;g.userData.walkingParts?.forEach((leg,j)=>{if(leg?.rotation)leg.rotation.x=Math.sin(p*10+j*Math.PI)*.22});g.userData.armParts?.forEach((arm,j)=>{if(arm?.rotation)arm.rotation.x=Math.sin(p*10+(j+1)*Math.PI)*.10});});camera.position.x=cx+Math.sin(p*Math.PI*2)*.12;});
+  await bvTween(2600,p=>{guards.forEach((g,i)=>{const target=[-3.8,0,3.8][i];g.position.x=THREE.MathUtils.lerp([-4.4,0,4.4][i],target,p);g.position.z=THREE.MathUtils.lerp(5.8,2.8,p);g.rotation.y=Math.sin(p*Math.PI*5)*.05;g.userData.walkingParts?.forEach((leg,j)=>{if(leg?.rotation)leg.rotation.x=Math.sin(p*19+j*Math.PI)*.62});g.userData.armParts?.forEach((arm,j)=>{if(arm?.rotation)arm.rotation.x=-Math.sin(p*19+j*Math.PI)*.32});});camera.position.x=cx+Math.sin(p*Math.PI*2)*.12;});
   bvCaption('FELEMELIK ÉS ELVISZIK IRÉNKÉT, A VADÁSZT ÉS ORBÁNT…',3200);
   const carry=[];
   for(let i=0;i<3;i++){
@@ -2025,7 +2036,7 @@ async function startBunvadaszEnding(){
    const hold=new THREE.Group();hold.position.set(i===0?-.45:i===1?0:.45,1.45,-.35);carrier.add(hold);
    bvStage.remove(victim);hold.add(victim);victim.position.set(0,0,0);victim.rotation.set(0,0,Math.PI/2);victim.scale.multiplyScalar(.72);carry.push({carrier,hold});
   }
-  await bvTween(3400,p=>{carry.forEach(({carrier,hold},i)=>{carrier.position.x=THREE.MathUtils.lerp([-3.8,0,3.8][i],[-8,0,8][i],p);carrier.position.z=THREE.MathUtils.lerp(2.8,13,p);carrier.rotation.y=Math.PI+Math.sin(p*8)*.025;carrier.userData.walkingParts?.forEach((leg,j)=>{if(leg?.rotation)leg.rotation.x=Math.sin(p*12+j*Math.PI)*.24});carrier.userData.armParts?.forEach((arm,j)=>{if(arm?.rotation)arm.rotation.x=Math.sin(p*12+(j+1)*Math.PI)*.12});hold.rotation.z=Math.sin(p*18+i)*.04;});camera.position.z=11.8+p*1.3;});
+  await bvTween(3400,p=>{carry.forEach(({carrier,hold},i)=>{carrier.position.x=THREE.MathUtils.lerp([-3.8,0,3.8][i],[-8,0,8][i],p);carrier.position.z=THREE.MathUtils.lerp(2.8,13,p);carrier.rotation.y=Math.PI+Math.sin(p*8)*.025;carrier.userData.walkingParts?.forEach((leg,j)=>{if(leg?.rotation)leg.rotation.x=Math.sin(p*21+j*Math.PI)*.66});carrier.userData.armParts?.forEach((arm,j)=>{if(arm?.rotation)arm.rotation.x=-Math.sin(p*21+j*Math.PI)*.34});hold.rotation.z=Math.sin(p*18+i)*.04;});camera.position.z=11.8+p*1.3;});
   try{easterSong.pause();easterSong.currentTime=0;}catch(e){}
   scene.remove(bvStage);bvStage=null;
   // Keep the capture in the player's real environment, but isolate the prison set
